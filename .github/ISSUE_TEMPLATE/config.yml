@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation Headscale (upstream)
+    url: https://headscale.net/stable/
+    about: Questions sur l'utilisation de Headscale lui-même
+  - name: Forum communautaire ASUSTOR
+    url: https://forum.asustor.com/
+    about: Questions générales sur les NAS ASUSTOR / ADM
+  - name: Signaler une vulnérabilité (en privé)
+    url: https://github.com/nathan-mittelette/headscale-asustor/security/advisories/new
+    about: Uniquement pour les failles de sécurité — voir SECURITY.md

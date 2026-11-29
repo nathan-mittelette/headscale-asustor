@@ -1,5 +1,9 @@
 # headscale-native pour NAS ASUSTOR (ADM)
 
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+
+> English summary: native **APKG 2.0** package of [Headscale](https://headscale.net) for ASUSTOR NAS (x86-64, ADM, no Docker). This README is in French.
+
 Package natif **APKG 2.0** de [Headscale](https://headscale.net) pour les NAS ASUSTOR **x86-64** sous ADM, **sans Docker**.
 
 - Identifiant App Central : `headscale-native` (distinct du package Docker officiel, donc cohabitation possible si les ports sont ajustés des deux côtés)
@@ -160,5 +164,13 @@ tools/
 build.sh                     # build local complet
 .github/workflows/           # build manuel + veille hebdomadaire upstream
 ```
+
+## Communauté
+
+- [Contribuer à ce dépôt](CONTRIBUTING.md) : bugs, pull requests, publication d'une release
+- [Code de conduite](CODE_OF_CONDUCT.md)
+- [Signaler une vulnérabilité en privé](SECURITY.md)
+- [Propriétaires du code](.github/CODEOWNERS) (`CODEOWNERS`)
+- Licence : [MIT pour les scripts de packaging](LICENSE) ; le binaire Headscale embarqué reste sous [BSD-3-Clause upstream](apkg/CONTROL/license/LICENSE.txt)
 
 Références : [guide officiel APKG 2.0 (rev 5.1.0)](https://downloadgb.asustor.com/developer/App_Central_Developer_Guide_5.1.0_20251010.pdf), [action de packaging communautaire](https://github.com/asustor-contrib/ga-package-asustor-app), [releases Headscale](https://github.com/juanfont/headscale/releases).
