@@ -1,0 +1,5 @@
+build/
+dist/
+*.apk
+apkg/bin/headscale
+__pycache__/

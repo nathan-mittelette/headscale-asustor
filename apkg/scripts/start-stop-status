@@ -1,0 +1,103 @@
+#!/bin/sh
+APP_NAME="headscale-native"
+APP_DIR="${HEADSCALE_APP_DIR:-/usr/local/AppCentral/${APP_NAME}}"
+DATA_DIR="${HEADSCALE_DATA_DIR:-/usr/local/AppData/${APP_NAME}}"
+BIN="$APP_DIR/bin/headscale"
+CONFIG="$DATA_DIR/config.yaml"
+PIDFILE="$DATA_DIR/headscale.pid"
+LOGFILE="$DATA_DIR/headscale.log"
+TERM_TIMEOUT=10
+
+is_alive() {
+    kill -0 "$1" 2>/dev/null || return 1
+    [ "$(awk '{print $3}' "/proc/$1/stat" 2>/dev/null)" != "Z" ]
+}
+
+our_pids() {
+    for exe in /proc/[0-9]*/exe; do
+        if [ "$(readlink "$exe" 2>/dev/null)" = "$BIN" ]; then
+            p="${exe#/proc/}"
+            echo "${p%%/*}"
+        fi
+    done
+}
+
+do_start() {
+    pid="$(our_pids | head -n 1)"
+    if [ -n "$pid" ]; then
+        echo "$pid" > "$PIDFILE"
+        echo "headscale est déjà en cours (pid $pid)"
+        return 0
+    fi
+    rm -f "$PIDFILE"
+    if [ ! -x "$BIN" ]; then
+        echo "Binaire introuvable ou non exécutable: $BIN" >&2
+        return 1
+    fi
+    if [ ! -f "$CONFIG" ]; then
+        echo "Configuration manquante: $CONFIG" >&2
+        return 1
+    fi
+    mkdir -p "$DATA_DIR"
+    nohup "$BIN" serve -c "$CONFIG" >>"$LOGFILE" 2>&1 &
+    echo $! > "$PIDFILE"
+    sleep 1
+    if is_alive "$(cat "$PIDFILE")"; then
+        echo "headscale démarré (pid $(cat "$PIDFILE"))"
+        return 0
+    fi
+    echo "Échec du démarrage, voir $LOGFILE" >&2
+    rm -f "$PIDFILE"
+    return 1
+}
+
+do_stop() {
+    pid="$(cat "$PIDFILE" 2>/dev/null || true)"
+    if [ -n "$pid" ] && [ "$(readlink "/proc/$pid/exe" 2>/dev/null)" != "$BIN" ]; then
+        pid=""
+    fi
+    if [ -z "$pid" ]; then
+        pid="$(our_pids | head -n 1)"
+    fi
+    if [ -n "$pid" ]; then
+        kill -TERM "$pid" 2>/dev/null || true
+        i=0
+        while is_alive "$pid" && [ "$i" -lt "$TERM_TIMEOUT" ]; do
+            sleep 1
+            i=$((i + 1))
+        done
+        if is_alive "$pid"; then
+            echo "SIGTERM insuffisant, SIGKILL envoyé (pid $pid)" >&2
+            kill -KILL "$pid" 2>/dev/null || true
+        fi
+    fi
+    for p in $(our_pids); do
+        kill -KILL "$p" 2>/dev/null || true
+    done
+    rm -f "$PIDFILE"
+    if [ -n "$pid" ]; then
+        echo "headscale arrêté"
+    else
+        echo "headscale n'était pas en cours"
+    fi
+    return 0
+}
+
+do_status() {
+    pid="$(our_pids | head -n 1)"
+    if [ -n "$pid" ]; then
+        echo "$pid" > "$PIDFILE" 2>/dev/null || true
+        echo "headscale en cours (pid $pid)"
+        return 0
+    fi
+    echo "headscale arrêté"
+    return 3
+}
+
+case "${1:-}" in
+    start)   do_start ;;
+    stop)    do_stop ;;
+    restart) do_stop; do_start ;;
+    status)  do_status ;;
+    *)       echo "Usage: $0 {start|stop|restart|status}" >&2; exit 2 ;;
+esac

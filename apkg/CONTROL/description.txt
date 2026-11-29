@@ -1,0 +1,19 @@
+[FR] Headscale (natif) : serveur de coordination (control server) Tailscale auto-hébergé, empaqueté nativement pour ADM en APKG 2.0, sans Docker.
+
+Port HTTP/API : 8080 (doit être libre).
+Données persistantes : /usr/local/AppData/headscale-native/
+Configuration : /usr/local/AppData/headscale-native/config.yaml — renseigner `server_url` (URL publique) au premier démarrage.
+Administration en ligne de commande (SSH) :
+  headscale -c /usr/local/AppData/headscale-native/config.yaml users create <nom>
+  headscale -c /usr/local/AppData/headscale-native/config.yaml preauthkeys create -u <nom>
+Cycle de vie : /usr/local/AppCentral/headscale-native/scripts/start-stop-status {start|stop|restart|status}
+
+[EN] Headscale (native): self-hosted Tailscale control server, natively packaged for ADM as APKG 2.0, without Docker.
+
+HTTP/API port: 8080 (must be free).
+Persistent data: /usr/local/AppData/headscale-native/
+Configuration: /usr/local/AppData/headscale-native/config.yaml — set `server_url` (public URL) on first start.
+CLI administration (SSH):
+  headscale -c /usr/local/AppData/headscale-native/config.yaml users create <name>
+  headscale -c /usr/local/AppData/headscale-native/config.yaml preauthkeys create -u <name>
+Lifecycle: /usr/local/AppCentral/headscale-native/scripts/start-stop-status {start|stop|restart|status}

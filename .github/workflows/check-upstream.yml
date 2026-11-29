@@ -1,0 +1,67 @@
+name: check-upstream-headscale
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+env:
+  UPSTREAM_REPO: juanfont/headscale
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Dernière release upstream
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=$(gh api "repos/${UPSTREAM_REPO}/releases/latest" --jq .tag_name)
+          VERSION="${TAG#v}"
+          echo "Dernière release upstream: ${TAG}"
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      - name: Un package existe-t-il déjà pour cette version ?
+        id: pkg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/v${VERSION}.r1" > /dev/null 2>&1; then
+            echo "found=yes" >> "$GITHUB_OUTPUT"
+            echo "Le package v${VERSION}.r1 existe déjà, rien à faire."
+          else
+            echo "found=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Une issue est-elle déjà ouverte pour cette version ?
+        if: steps.pkg.outputs.found == 'no'
+        id: issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh issue list --repo "${GITHUB_REPOSITORY}" --state open --json title \
+               --jq '.[].title' | grep -qF "v${VERSION}.r1"; then
+            echo "exists=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ouvrir une issue (aucune publication automatique)
+        if: steps.pkg.outputs.found == 'no' && steps.issue.outputs.exists == 'no'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > build/issue-body.md <<BODY
+          Dernière release upstream : \`${UPSTREAM_REPO}@v${VERSION}\`. Aucun package \`v${VERSION}.r1\` n'existe encore dans ce dépôt.
+
+          ## Action requise
+          Lancer le workflow **build-headscale-native** (déclenchement manuel) avec l'input \`version=${VERSION}\`.
+
+          Ce workflow de veille n'ouvre qu'une issue : il ne publie jamais rien automatiquement.
+          BODY
+          gh issue create --repo "${GITHUB_REPOSITORY}" \
+            --title "Packager Headscale ${VERSION} -> headscale-native v${VERSION}.r1" \
+            --body-file build/issue-body.md

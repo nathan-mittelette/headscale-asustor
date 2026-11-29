@@ -1,0 +1,138 @@
+name: build-headscale-native
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version upstream de Headscale à packager (ex: 0.29.8)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-headscale-native
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPO: juanfont/headscale
+  PKG_ID: headscale-native
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Valider le format de version (semver strict)
+        run: |
+          if ! printf '%s' "${{ inputs.version }}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Format de version invalide, semver strict requis (ex: 0.29.8)"
+            exit 1
+          fi
+          echo "VERSION=${{ inputs.version }}" >> "$GITHUB_ENV"
+          echo "PKG_VERSION=${{ inputs.version }}.r1" >> "$GITHUB_ENV"
+
+      - name: Vérifier que le tag existe upstream
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api "repos/${UPSTREAM_REPO}/git/ref/tags/v${VERSION}" --jq .object.sha > /dev/null \
+            || { echo "::error::Le tag v${VERSION} n'existe pas sur ${UPSTREAM_REPO}"; exit 1; }
+
+      - name: Télécharger l'asset officiel et checksums.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p build dist
+          gh release download "v${VERSION}" --repo "${UPSTREAM_REPO}" --dir build --pattern 'checksums.txt'
+          gh release download "v${VERSION}" --repo "${UPSTREAM_REPO}" --dir build \
+            --pattern "headscale_${VERSION}_linux_amd64" --pattern "headscale_${VERSION}_linux_amd64.tar.gz" || true
+          if [ -f "build/headscale_${VERSION}_linux_amd64.tar.gz" ] && [ ! -f "build/headscale_${VERSION}_linux_amd64" ]; then
+            tar -xzf "build/headscale_${VERSION}_linux_amd64.tar.gz" -C build
+          fi
+          test -f "build/headscale_${VERSION}_linux_amd64" \
+            || { echo "::error::Asset headscale_${VERSION}_linux_amd64 introuvable dans la release"; exit 1; }
+
+      - name: Vérifier l'intégrité sha256 (checksums.txt upstream)
+        run: |
+          ASSET="headscale_${VERSION}_linux_amd64"
+          expected=$(awk -v f="${ASSET}" '$2 == f {print $1}' build/checksums.txt)
+          test -n "${expected}" || { echo "::error::pas de checksum pour ${ASSET}"; exit 1; }
+          actual=$(sha256sum "build/${ASSET}" | awk '{print $1}')
+          test "${expected}" = "${actual}" \
+            || { echo "::error::sha256 mismatch (attendu ${expected}, obtenu ${actual})"; exit 1; }
+          echo "sha256 OK: ${actual}"
+          echo "BIN_SHA256=${actual}" >> "$GITHUB_ENV"
+
+      - name: Vérifier que le binaire est exécutable
+        run: |
+          chmod +x "build/headscale_${VERSION}_linux_amd64"
+          "build/headscale_${VERSION}_linux_amd64" version
+          "build/headscale_${VERSION}_linux_amd64" version | grep -q "v${VERSION}"
+
+      - name: Assembler l'arborescence du package et injecter la version
+        run: |
+          rm -rf build/apkg-src
+          cp -a apkg build/apkg-src
+          install -m 0755 "build/headscale_${VERSION}_linux_amd64" build/apkg-src/bin/headscale
+          jq --arg v "${PKG_VERSION}" '.general.version = $v' apkg/CONTROL/config.json > build/apkg-src/CONTROL/config.json
+          sed -e "s/@PKG_VERSION@/${PKG_VERSION}/g" -e "s/@VERSION@/${VERSION}/g" \
+            apkg/CONTROL/changelog.txt > build/apkg-src/CONTROL/changelog.txt
+          curl -fsSL "https://raw.githubusercontent.com/${UPSTREAM_REPO}/v${VERSION}/config-example.yaml" \
+            -o build/apkg-src/etc/config-example-upstream.yaml || true
+          chmod 0755 build/apkg-src/CONTROL/*.sh build/apkg-src/scripts/start-stop-status
+
+      - name: Packager le .apk (APKG 2.0)
+        uses: asustor-contrib/ga-package-asustor-app@v2
+        with:
+          apkg-dir: build/apkg-src
+          out-dir: dist
+
+      - name: Valider le .apk
+        run: |
+          python3 tools/validate_apk.py "dist/${PKG_ID}_${PKG_VERSION}_x86-64.apk" \
+            --version "${PKG_VERSION}" --binary-sha256 "${BIN_SHA256}"
+
+      - name: Publier l'artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: headscale-native-${{ env.PKG_VERSION }}
+          path: dist/*.apk
+          retention-days: 30
+
+      - name: Créer le tag et la release GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          APK="dist/${PKG_ID}_${PKG_VERSION}_x86-64.apk"
+          if ! git ls-remote --exit-code origin "refs/tags/v${PKG_VERSION}" > /dev/null 2>&1; then
+            git tag -a "v${PKG_VERSION}" -m "headscale-native ${PKG_VERSION} (Headscale ${VERSION})"
+            git push origin "v${PKG_VERSION}"
+          else
+            echo "Le tag v${PKG_VERSION} existe déjà"
+          fi
+          gh api "repos/${UPSTREAM_REPO}/releases/tags/v${VERSION}" --jq .body > build/upstream-notes.md || true
+          {
+            echo "Package natif **headscale-native ${PKG_VERSION}** pour NAS ASUSTOR x86-64 (ADM, APKG 2.0, sans Docker)."
+            echo
+            echo "- Binaire officiel Headscale **${VERSION}** (linux/amd64), téléchargé depuis les releases GitHub de \`${UPSTREAM_REPO}\`"
+            echo "- Intégrité vérifiée en sha256 contre \`checksums.txt\` upstream : \`${BIN_SHA256}\`"
+            echo "- Le binaire n'est jamais committé dans ce dépôt"
+            echo
+            echo "## Notes de release upstream (v${VERSION})"
+            echo
+            cat build/upstream-notes.md 2>/dev/null || echo "(aucune note upstream)"
+          } > build/release-notes.md
+          if gh release view "v${PKG_VERSION}" > /dev/null 2>&1; then
+            echo "La release v${PKG_VERSION} existe déjà, remplacement de l'asset"
+            gh release upload "v${PKG_VERSION}" "${APK}" --clobber
+          else
+            gh release create "v${PKG_VERSION}" "${APK}" \
+              --title "headscale-native ${PKG_VERSION} (Headscale ${VERSION})" \
+              --notes-file build/release-notes.md
+          fi

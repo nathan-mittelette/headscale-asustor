@@ -1,0 +1,3 @@
+Version: @PKG_VERSION@
+
+- headscale-native @PKG_VERSION@ : empaquetage natif APKG 2.0 de Headscale @VERSION@ (binaire officiel linux/amd64, sha256 vérifié contre checksums.txt upstream)

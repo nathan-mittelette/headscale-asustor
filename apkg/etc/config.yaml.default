@@ -1,0 +1,72 @@
+---
+# Configuration initiale de headscale-native (créée à la première installation).
+# Documentation : https://headscale.net/stable/ref/configuration/
+# Exemple complet pour votre version : /usr/local/AppCentral/headscale-native/etc/config-example-upstream.yaml
+# Valider après modification : headscale configtest -c /usr/local/AppData/headscale-native/config.yaml
+
+# URL publique utilisée par les clients Tailscale pour joindre ce serveur.
+# À remplacer par votre domaine public, ex: https://vpn.example.com
+# (à l'installation, l'IP LAN du NAS est injectée automatiquement).
+server_url: "http://127.0.0.1:8080"
+
+# Adresse d'écoute du serveur (HTTP API + endpoints clients).
+listen_addr: ":8080"
+
+# Métriques et debug, localhost uniquement.
+metrics_listen_addr: "127.0.0.1:9090"
+
+# gRPC, utilisé pour commander le serveur à distance avec la CLI.
+grpc_listen_addr: "127.0.0.1:50443"
+grpc_allow_insecure: false
+
+noise:
+  private_key_path: /usr/local/AppData/headscale-native/noise_private.key
+
+prefixes:
+  v4: 100.64.0.0/10
+  v6: fd7a:115c:a1e0::/48
+  allocation: sequential
+
+derp:
+  server:
+    enabled: false
+  urls:
+    - https://controlplane.tailscale.com/derpmap/default
+  paths: []
+  auto_update_enabled: true
+  update_frequency: 3h
+
+disable_check_updates: true
+
+database:
+  type: sqlite
+  sqlite:
+    path: /usr/local/AppData/headscale-native/headscale.db
+    write_ahead_log: true
+
+log:
+  level: info
+  format: text
+
+policy:
+  mode: file
+  path: ""
+
+dns:
+  magic_dns: true
+  base_domain: headscale.local
+  override_local_dns: false
+  nameservers:
+    global:
+      - 1.1.1.1
+      - 1.0.0.1
+
+# Socket Unix utilisé par la CLI en local (sans authentification réseau).
+unix_socket: /usr/local/AppData/headscale-native/headscale.sock
+unix_socket_permission: "0770"
+
+logtail:
+  enabled: false
+
+taildrop:
+  enabled: true
