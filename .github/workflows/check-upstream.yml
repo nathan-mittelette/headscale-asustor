@@ -1,4 +1,5 @@
 name: check-upstream-headscale
+run-name: "check-upstream-headscale ${{ github.event.inputs.version || github.run_id }}"
 
 on:
   schedule:
