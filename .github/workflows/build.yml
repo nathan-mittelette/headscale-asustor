@@ -98,7 +98,7 @@ jobs:
             --version "${PKG_VERSION}" --binary-sha256 "${BIN_SHA256}"
 
       - name: Publier l'artefact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: headscale-native-${{ env.PKG_VERSION }}
           path: dist/*.apk
