@@ -55,7 +55,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cat > build/issue-body.md <<BODY
+          cat > "$RUNNER_TEMP/issue-body.md" <<BODY
           Dernière release upstream : \`${UPSTREAM_REPO}@v${VERSION}\`. Aucun package \`v${VERSION}.r1\` n'existe encore dans ce dépôt.
 
           ## Action requise
@@ -65,4 +65,4 @@ jobs:
           BODY
           gh issue create --repo "${GITHUB_REPOSITORY}" \
             --title "Packager Headscale ${VERSION} -> headscale-native v${VERSION}.r1" \
-            --body-file build/issue-body.md
+            --body-file "$RUNNER_TEMP/issue-body.md"
