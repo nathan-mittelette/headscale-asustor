@@ -105,7 +105,7 @@ Le script gère un fichier PID, détecte un processus déjà lancé (par son ex�
 
 ## Limitations
 
-- Pas de mise à jour automatique côté utilisateur : installer le nouveau `.apk` manuellement (une issue est ouverte automatiquement chaque semaine si une release upstream n'a pas encore de package correspondant — jamais de publication automatique).
+- Pas de mise à jour automatique côté utilisateur : installer le nouveau `.apk` manuellement (un package est publié automatiquement chaque semaine si une release upstream n'a pas encore de package correspondant).
 - Le port **8080** doit être libre (réservé via `register.port` dans `config.json`). Pour changer le port d'écoute : modifier `listen_addr` dans `config.yaml`.
 - Cohabitation avec la version Docker de Headscale : possible uniquement si les ports sont ajustés (ex : Docker sur 8081, natif sur 8080).
 - `server_url` doit être renseignée manuellement lors de la première installation pour un accès depuis l'extérieur.
@@ -139,7 +139,7 @@ unzip -l dist/headscale-native_0.29.8.r1_x86-64.apk   # apkg-version, control.ta
 ## CI GitHub Actions
 
 - **build-headscale-native** (`workflow_dispatch`, input `version`) : télécharge et vérifie le binaire, injecte la version, package via [`asustor-contrib/ga-package-asustor-app@v2`](https://github.com/asustor-contrib/ga-package-asustor-app), valide le `.apk`, publie un artefact, crée le tag `v<version>.r1` et la **release GitHub** avec le `.apk` et les notes upstream.
-- **check-upstream-headscale** (hebdomadaire, lundi 06:00 UTC, + manuel) : détecte la dernière release upstream et ouvre une issue si aucun package correspondant n'existe. **Ne publie jamais automatiquement.**
+- **check-upstream-headscale** (hebdomadaire, lundi 06:00 UTC, + manuel) : détecte la dernière release upstream et déclenche automatiquement **build-headscale-native** si aucun package correspondant n'existe (création du tag `v<version>.r1` et de la release GitHub).
 
 ## Structure du dépôt
 
