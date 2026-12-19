@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-This license applies to the packaging scripts and CI configuration of this
-repository only. The bundled Headscale binary is NOT covered by this license:
-it is distributed under the BSD 3-Clause License by its upstream authors, see
-apkg/CONTROL/license/LICENSE.txt and https://github.com/juanfont/headscale
