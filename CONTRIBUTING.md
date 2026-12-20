@@ -5,13 +5,15 @@ Merci de votre intérêt pour ce dépôt ! Ce projet empaquette [Headscale](http
 ## Signaler un bug ou proposer une amélioration
 
 - Ouvrez une [issue](https://github.com/nathan-mittelette/headscale-asustor/issues) (des modèles sont proposés à la création).
-- Pour un bug : indiquez la version du `.apk`, la version d'ADM, le modèle de NAS, et joignez un extrait pertinent de `/usr/local/AppData/headscale-native/headscale.log`.
+- Pour un bug : indiquez la version du `.apk`, la version d'ADM, le modèle de NAS, et joignez un extrait pertinent de `/usr/local/AppData/headscale-native/headscale.log`. Masquez les clés d’authentification, les noms de machines et les adresses privées avant de publier.
 - Les questions d'utilisation de Headscale lui-même relèvent de la [documentation upstream](https://headscale.net/stable/) ou du [forum ASUSTOR](https://forum.asustor.com/).
 - Une vulnérabilité de sécurité se signale **en privé**, voir [SECURITY.md](SECURITY.md).
 
 ## Proposer une modification (pull request)
 
-1. Forkez le dépôt, puis créez une branche depuis `main` : `git checkout -b fix/ma-branche`.
+Les pull requests vers ce dépôt sont réservées aux collaborateurs invités. Sans accès en écriture, décrivez votre proposition dans une [issue](https://github.com/nathan-mittelette/headscale-asustor/issues) ; pour une vulnérabilité, utilisez le canal privé indiqué dans [SECURITY.md](SECURITY.md).
+
+1. Créez une branche du dépôt depuis `main` : `git checkout -b fix/ma-branche`.
 2. Ne committez **jamais** le binaire `headscale` (`apkg/bin/headscale` est ignoré par `.gitignore`) ni aucun fichier `.apk`.
 3. Testez localement avant de pousser :
 
@@ -34,7 +36,7 @@ gh workflow run build-headscale-native --repo nathan-mittelette/headscale-asusto
 
 Le workflow télécharge le binaire officiel, vérifie son sha256 contre `checksums.txt` upstream, produit et valide le `.apk`, crée le tag `v<version>.r1` et la release GitHub. **Ne poussez jamais de tag ni de release depuis votre machine.**
 
-Le workflow hebdomadaire **check-upstream-headscale** ouvre une issue lorsqu'une release upstream n'a pas encore de package correspondant ; il ne publie jamais automatiquement.
+Le workflow hebdomadaire **check-upstream-headscale** déclenche le build lorsqu'une release upstream n'a pas encore de package correspondant. Ce build publie le tag et la release après validation du paquet.
 
 ## Style de code
 

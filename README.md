@@ -4,7 +4,7 @@
 
 > English summary: native **APKG 2.0** package of [Headscale](https://headscale.net) for ASUSTOR NAS (x86-64, ADM, no Docker). This README is in French.
 
-Package natif **APKG 2.0** de [Headscale](https://headscale.net) pour les NAS ASUSTOR **x86-64** sous ADM, **sans Docker**.
+Package communautaire non officiel **APKG 2.0** de [Headscale](https://headscale.net) pour les NAS ASUSTOR **x86-64** sous ADM, **sans Docker**. Le paquet n'est pas publié ni maintenu par le projet Headscale ou par ASUSTOR.
 
 - Identifiant App Central : `headscale-native` (distinct du package Docker officiel, donc cohabitation possible si les ports sont ajustés des deux côtés)
 - Binaire : release officielle upstream `headscale_<version>_linux_amd64`, téléchargée à chaque build, **jamais committée** dans ce dépôt, intégrité vérifiée en **sha256** contre `checksums.txt` publié par upstream
@@ -115,7 +115,7 @@ Le script gère un fichier PID, détecte un processus déjà lancé (par son ex�
 - Le binaire upstream n'est **jamais committé** ; il est téléchargé depuis les releases GitHub officielles de `juanfont/headscale` et son **sha256 est vérifié contre `checksums.txt`** (publié par upstream) à chaque build, en CI comme en local (`build.sh` échoue en cas d'incohérence).
 - Aucun secret n'est requis par la pipeline (utilisation du `GITHUB_TOKEN` standard).
 - Licence de **Headscale : BSD 3-Clause** (Copyright (c) 2020, Juan Font) — texte embarqué dans `apkg/CONTROL/license/LICENSE.txt`, sources amont : <https://github.com/juanfont/headscale>.
-- Licence des scripts de packaging de ce dépôt : MIT (voir `LICENSE`).
+- Licence des scripts de packaging et de la configuration CI de ce dépôt : [MIT](LICENSE). Voir les [notices tierces](THIRD_PARTY_NOTICES.md) pour la distinction avec les fichiers amont.
 
 ## Build local (sans CI)
 
@@ -171,6 +171,6 @@ build.sh                     # build local complet
 - [Code de conduite](CODE_OF_CONDUCT.md)
 - [Signaler une vulnérabilité en privé](SECURITY.md)
 - [Propriétaires du code](.github/CODEOWNERS) (`CODEOWNERS`)
-- Licence : [MIT pour les scripts de packaging](LICENSE) ; le binaire Headscale embarqué reste sous [BSD-3-Clause upstream](apkg/CONTROL/license/LICENSE.txt)
+- Licence : [MIT pour le packaging](LICENSE) ; voir [les notices tierces](THIRD_PARTY_NOTICES.md) pour Headscale.
 
 Références : [guide officiel APKG 2.0 (rev 5.1.0)](https://downloadgb.asustor.com/developer/App_Central_Developer_Guide_5.1.0_20251010.pdf), [action de packaging communautaire](https://github.com/asustor-contrib/ga-package-asustor-app), [releases Headscale](https://github.com/juanfont/headscale/releases).
